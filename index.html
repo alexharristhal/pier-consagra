@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pier Luigi Consagra</title>
 <meta name="description" content="Pier Luigi Consagra: works on paper, silkscreen on aluminum, silkscreen resin relief, and ceramics.">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #fff; color: #000; }
-  body { font: 13px/1.5 "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.01em; }
+  body { font: 13px/1.5 "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.01em; -webkit-text-size-adjust: 100%; }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 1px solid #000; outline-offset: 3px; }
 
   /* Sidebar */
   .side { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; padding: 48px 40px; }
@@ -23,21 +24,25 @@
   /* Section header */
   .head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
   .head h1 { font-size: 15px; font-weight: 400; margin: 0; }
-  .toggle { display: flex; gap: 20px; color: #777; }
-  .toggle button:hover, .toggle .on { color: #000; }
-  .toggle .on { text-decoration: underline; text-underline-offset: 4px; }
+  .head button { color: #777; }
+  .head button:hover { color: #000; }
 
   /* Library grid */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 44px 32px; }
-  .tile { display: block; text-align: left; width: 100%; }
+  .tile { display: block; text-align: left; width: 100%; cursor: zoom-in; }
   .tile .frame { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
   .tile img { max-width: 100%; max-height: 100%; display: block; transition: opacity .2s; }
   .tile:hover img { opacity: .75; }
   .tile .cap { margin-top: 10px; font-size: 12px; line-height: 1.4; }
   .tile .cap span { display: block; color: #777; }
 
+  /* Next section */
+  .more { display: flex; justify-content: space-between; gap: 24px; margin-top: 72px; padding-top: 20px; border-top: 1px solid #e5e5e5; color: #777; }
+  .more a:hover { color: #000; }
+
   /* Home */
   .home { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 48px 40px; }
+  .home .tile { cursor: pointer; }
   .home .frame { aspect-ratio: 4 / 5; }
 
   /* About */
@@ -45,64 +50,79 @@
   .about p { margin: 0 0 1.2em; }
   .about a { text-decoration: underline; text-underline-offset: 3px; }
 
-  /* Full-screen viewer */
-  .viewer { position: fixed; inset: 0; background: #fff; z-index: 10; display: none; }
+  /* Lightbox */
+  .viewer { position: fixed; inset: 0; background: #fff; z-index: 10; display: none; touch-action: none; }
   .viewer.open { display: block; }
-  .vbar { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 2; }
-  .vbar .where { color: #777; }
-  .vbar .where b { font-weight: 400; color: #000; }
-  .vbar .ctrl { display: flex; gap: 24px; align-items: center; color: #777; }
-  .vbar .ctrl button:hover { color: #000; }
-  .vbar .count { color: #000; }
-  .stage { position: absolute; top: 56px; bottom: 96px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+  .vbar { position: absolute; top: 0; left: 0; right: 0; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 28px; padding-top: env(safe-area-inset-top); z-index: 3; background: #fff; }
+  .vtitle { font-size: 15px; font-weight: 400; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vbar .ctrl { display: flex; gap: 28px; align-items: center; flex: none; }
+  .count { color: #777; font-variant-numeric: tabular-nums; }
+  .close { display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 44px; }
+  .close svg { width: 22px; height: 22px; flex: none; }
+  .close:hover span { text-decoration: underline; text-underline-offset: 4px; }
+  .stage { position: absolute; top: 64px; bottom: 88px; left: 88px; right: 88px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
   .stage.zoomed { cursor: grab; }
   .stage.dragging { cursor: grabbing; }
   .stage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; transform-origin: 50% 50%; will-change: transform; }
-  .viewer { touch-action: none; }
-  .vcap { position: absolute; left: 72px; right: 72px; bottom: 24px; height: 60px; text-align: center; font-size: 12px; line-height: 1.45; }
-  .vcap span { display: block; color: #777; }
-  .arrow { position: absolute; top: 56px; bottom: 96px; width: 72px; display: flex; align-items: center; justify-content: center; font-size: 56px; color: #bbb; z-index: 1; }
+  .vcap { position: absolute; left: 88px; right: 88px; bottom: 20px; height: 56px; text-align: center; font-size: 12px; line-height: 1.45; color: #777; }
+  .arrow { position: absolute; top: 64px; bottom: 88px; width: 88px; display: flex; align-items: center; justify-content: center; font-size: 56px; line-height: 1; color: #bbb; z-index: 2; }
   .arrow:hover { color: #000; }
   .arrow.prev { left: 0; }
   .arrow.next { right: 0; }
+  .mnav { display: none; }
 
   @media (max-width: 760px) {
     .side { position: static; width: auto; height: auto; padding: 24px 20px 8px; }
     .side .name { margin-bottom: 12px; }
-    .side nav { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+    .side nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
+    .side nav a { padding: 6px 0; }
     main { margin-left: 0; padding: 24px 20px 64px; }
-    .grid { grid-template-columns: repeat(2, 1fr); gap: 28px 16px; }
-    .home { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
-    .vbar { padding: 0 16px; }
-    .vbar .where { display: none; }
-    .stage { left: 0; right: 0; bottom: 110px; }
-    .vcap { left: 16px; right: 16px; bottom: 16px; height: 80px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+    .home { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+    .more { flex-direction: column; gap: 8px; margin-top: 48px; }
+
+    .vbar { height: calc(56px + env(safe-area-inset-top)); padding-left: 16px; padding-right: 12px; }
+    .vbar .count { display: none; }
+    .vtitle { font-size: 14px; line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .close { font-size: 13px; gap: 8px; padding: 0 4px; }
+    .stage { top: calc(56px + env(safe-area-inset-top)); left: 0; right: 0; bottom: calc(124px + env(safe-area-inset-bottom)); }
+    .vcap { left: 16px; right: 16px; bottom: calc(64px + env(safe-area-inset-bottom)); height: 52px; overflow: hidden; }
     .arrow { display: none; }
+    .mnav { display: flex; position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 56px; align-items: center; justify-content: space-between; padding: 0 8px; }
+    .mnav button { width: 56px; height: 56px; font-size: 40px; line-height: 1; color: #000; }
   }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
 <aside class="side">
   <a class="name" href="#/">Pier Luigi Consagra</a>
-  <nav id="nav"></nav>
+  <nav id="nav" aria-label="Main"></nav>
 </aside>
 
 <main id="main"></main>
 
-<div class="viewer" id="viewer" aria-modal="true" role="dialog">
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vtitle">
   <div class="vbar">
-    <div class="where" id="vwhere"></div>
+    <h2 class="vtitle" id="vtitle"></h2>
     <div class="ctrl">
       <span class="count" id="vcount"></span>
-      <button id="vlib">Library</button>
-      <button id="vfs">Full screen</button>
+      <button class="close" id="vclose" aria-label="Exit full screen">
+        <span>Exit full screen</span>
+        <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      </button>
     </div>
   </div>
-  <button class="arrow prev" id="vprev" aria-label="Previous">&#8249;</button>
+  <button class="arrow prev" id="vprev" aria-label="Previous image">&#8249;</button>
   <div class="stage" id="vstage"><img id="vimg" alt=""></div>
-  <button class="arrow next" id="vnext" aria-label="Next">&#8250;</button>
+  <button class="arrow next" id="vnext" aria-label="Next image">&#8250;</button>
   <div class="vcap" id="vcap"></div>
+  <div class="mnav">
+    <button id="mprev" aria-label="Previous image">&#8249;</button>
+    <span class="count" id="mcount"></span>
+    <button id="mnext" aria-label="Next image">&#8250;</button>
+  </div>
 </div>
 
 <script src="data.js"></script>
@@ -113,13 +133,13 @@
   var nav = document.getElementById('nav');
   var viewer = document.getElementById('viewer');
   var vimg = document.getElementById('vimg');
+  var stage = document.getElementById('vstage');
+  var closeBtn = document.getElementById('vclose');
   var state = { sec: null, idx: 0, fromGrid: false };
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function section(id) { return S.sections.filter(function (s) { return s.id === id; })[0]; }
-  function captionHTML(it) {
-    return esc(it.title) + it.lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('');
-  }
+  function isOpen() { return viewer.classList.contains('open'); }
 
   // Navigation
   nav.innerHTML = '<a href="#/" data-id="">Home</a>' +
@@ -127,7 +147,11 @@
     '<a href="#/about" data-id="about">About</a>';
 
   function markNav(id) {
-    [].forEach.call(nav.querySelectorAll('a'), function (a) { a.classList.toggle('on', a.getAttribute('data-id') === id); });
+    [].forEach.call(nav.querySelectorAll('a'), function (a) {
+      var on = a.getAttribute('data-id') === id;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
   }
 
   // Pages
@@ -152,14 +176,17 @@
   }
 
   function renderLibrary(s) {
+    var k = S.sections.indexOf(s), all = S.sections.length;
+    var prev = S.sections[(k - 1 + all) % all], next = S.sections[(k + 1) % all];
     main.innerHTML =
-      '<div class="head"><h1>' + esc(s.title) + '</h1>' +
-      '<div class="toggle"><button class="on">Library</button><button id="toFull">Full screen</button></div></div>' +
+      '<div class="head"><h1>' + esc(s.title) + '</h1><button id="toFull">View full screen</button></div>' +
       '<div class="grid">' + s.items.map(function (it, i) {
-        return '<button class="tile" data-i="' + i + '" id="t' + i + '"><div class="frame"><img loading="lazy" src="' + it.thumb + '" alt="' + esc(it.title) + '"></div>' +
-          '<div class="cap">' + captionHTML(it) + '</div></button>';
-      }).join('') + '</div>';
-    document.getElementById('toFull').onclick = function () { openViewer(s.id, state.sec === s.id ? state.idx : 0); };
+        return '<button class="tile" data-i="' + i + '" id="t' + i + '" aria-label="' + esc(it.title + (it.lines.length ? ', ' + it.lines.join(', ') : '')) + '. Open full screen">' +
+          '<div class="frame"><img loading="lazy" decoding="async" src="' + it.thumb + '" alt=""></div>' +
+          '<div class="cap">' + esc(it.title) + it.lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</div></button>';
+      }).join('') + '</div>' +
+      '<div class="more"><a href="#/' + prev.id + '">&larr; ' + esc(prev.title) + '</a><a href="#/' + next.id + '">' + esc(next.title) + ' &rarr;</a></div>';
+    document.getElementById('toFull').onclick = function () { openViewer(s.id, 0); };
     [].forEach.call(main.querySelectorAll('.tile'), function (t) {
       t.onclick = function () { openViewer(s.id, +t.getAttribute('data-i')); };
     });
@@ -167,14 +194,11 @@
     document.title = s.title + ' | Pier Luigi Consagra';
   }
 
-  // Viewer
-  // Zoom and pan
-  var stage = document.getElementById('vstage');
+  // Pinch to zoom and drag to pan
   var z = { s: 1, x: 0, y: 0 }, ptrs = new Map(), g = null, gs = 1;
   var MAX = 4;
 
-  function apply(anim) {
-    vimg.style.transition = anim ? 'transform .25s ease' : 'none';
+  function apply() {
     vimg.style.transform = 'translate(' + z.x + 'px,' + z.y + 'px) scale(' + z.s + ')';
     stage.classList.toggle('zoomed', z.s > 1);
   }
@@ -189,24 +213,23 @@
   function zoomAt(s, cx, cy) {
     s = Math.min(MAX, Math.max(1, s));
     var r = stage.getBoundingClientRect();
-    var px = cx == null ? 0 : cx - (r.left + r.width / 2);
-    var py = cy == null ? 0 : cy - (r.top + r.height / 2);
+    var px = cx - (r.left + r.width / 2), py = cy - (r.top + r.height / 2);
     var k = s / z.s;
     z.x = px - (px - z.x) * k;
     z.y = py - (py - z.y) * k;
     z.s = s;
     if (s === 1) { z.x = 0; z.y = 0; }
   }
-  function zoomTo(s, cx, cy, anim) { zoomAt(s, cx, cy); clampPan(); apply(anim); }
-  function resetZoom() { z = { s: 1, x: 0, y: 0 }; apply(false); }
+  function zoomTo(s, cx, cy) { zoomAt(s, cx, cy); clampPan(); apply(); }
+  function resetZoom() { z = { s: 1, x: 0, y: 0 }; apply(); }
   function two() { var p = Array.from(ptrs.values()); return { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; }
-  function startOne(e, moved) { g = { type: 'one', sx: e.clientX, sy: e.clientY, ox: z.x, oy: z.y, moved: moved }; }
+  function startOne(x, y, moved) { g = { type: 'one', sx: x, sy: y, ox: z.x, oy: z.y, moved: moved }; }
 
   stage.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     stage.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 1) startOne(e, false);
+    if (ptrs.size === 1) startOne(e.clientX, e.clientY, false);
     else if (ptrs.size === 2) { var t = two(); g = { type: 'pinch', d: t.d, mx: t.x, my: t.y, s: z.s, ox: z.x, oy: z.y }; }
   });
   stage.addEventListener('pointermove', function (e) {
@@ -217,7 +240,7 @@
       if (Math.abs(dx) + Math.abs(dy) > 6) g.moved = true;
       if (z.s > 1 && g.moved) {
         z.x = g.ox + dx; z.y = g.oy + dy;
-        clampPan(); apply(false);
+        clampPan(); apply();
         stage.classList.add('dragging');
       }
     } else if (g.type === 'pinch' && ptrs.size === 2) {
@@ -225,7 +248,7 @@
       z = { s: g.s, x: g.ox, y: g.oy };
       zoomAt(g.s * t.d / g.d, g.mx, g.my);
       z.x += t.x - g.mx; z.y += t.y - g.my;
-      clampPan(); apply(false);
+      clampPan(); apply();
     }
   });
   function endPointer(e) {
@@ -236,11 +259,13 @@
     if (g.type === 'one' && ptrs.size === 0) {
       var dx = e.clientX - g.sx, dy = e.clientY - g.sy;
       if (z.s === 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(state.idx + (dx < 0 ? 1 : -1));
+      // A plain click or tap on the empty area around the image closes the lightbox
+      else if (e.type === 'pointerup' && !g.moved && z.s === 1 && document.elementFromPoint(e.clientX, e.clientY) !== vimg) closeViewer();
       g = null;
     } else if (g.type === 'pinch' && ptrs.size < 2) {
       if (z.s < 1.03) resetZoom();
       var rest = Array.from(ptrs.values())[0];
-      if (rest) startOne({ clientX: rest.x, clientY: rest.y }, true); else g = null;
+      if (rest) startOne(rest.x, rest.y, true); else g = null;
     }
   }
   stage.addEventListener('pointerup', endPointer);
@@ -250,11 +275,11 @@
   stage.addEventListener('wheel', function (e) {
     if (e.ctrlKey) {
       e.preventDefault();
-      zoomTo(z.s * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY, false);
+      zoomTo(z.s * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
     } else if (z.s > 1) {
       e.preventDefault();
       z.x -= e.deltaX; z.y -= e.deltaY;
-      clampPan(); apply(false);
+      clampPan(); apply();
     }
   }, { passive: false });
 
@@ -263,11 +288,12 @@
   stage.addEventListener('gesturechange', function (e) {
     e.preventDefault();
     if (ptrs.size >= 2) return;
-    zoomTo(gs * e.scale, e.clientX, e.clientY, false);
+    zoomTo(gs * e.scale, e.clientX, e.clientY);
   });
-  document.addEventListener('gesturestart', function (e) { if (viewer.classList.contains('open')) e.preventDefault(); });
-  window.addEventListener('resize', function () { clampPan(); apply(false); });
+  document.addEventListener('gesturestart', function (e) { if (isOpen()) e.preventDefault(); });
+  window.addEventListener('resize', function () { clampPan(); apply(); });
 
+  // Lightbox
   function show(i) {
     resetZoom();
     var s = section(state.sec), n = s.items.length;
@@ -281,48 +307,53 @@
       full.src = it.src;
     }
     [s.items[(state.idx + 1) % n], s.items[(state.idx - 1 + n) % n]].forEach(function (p) { new Image().src = p.src; });
-    document.getElementById('vcount').textContent = (state.idx + 1) + ' / ' + n;
-    document.getElementById('vwhere').innerHTML = '<b>Pier Luigi Consagra</b> &nbsp;/&nbsp; ' + esc(s.title);
-    document.getElementById('vcap').innerHTML = captionHTML(it);
+    var count = (state.idx + 1) + ' / ' + n;
+    document.getElementById('vcount').textContent = count;
+    document.getElementById('mcount').textContent = count;
+    document.getElementById('vtitle').textContent = it.title;
+    document.getElementById('vcap').innerHTML = it.lines.map(esc).join('<br>');
+    document.title = it.title + ' | Pier Luigi Consagra';
     history.replaceState(null, '', '#/' + s.id + '/' + (state.idx + 1));
+  }
+
+  function openLightbox() {
+    viewer.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus({ preventScroll: true });
   }
 
   function openViewer(id, i) {
     state.sec = id;
     state.fromGrid = true;
     history.pushState(null, '', '#/' + id + '/' + (i + 1));
-    viewer.classList.add('open');
-    document.body.style.overflow = 'hidden';
+    openLightbox();
     show(i);
   }
 
   function closeViewer() {
-    if (!viewer.classList.contains('open')) return;
-    if (document.fullscreenElement) document.exitFullscreen();
+    if (!isOpen()) return;
     if (state.fromGrid) { state.fromGrid = false; history.back(); }
     else { location.hash = '#/' + state.sec; }
   }
 
-  function toggleFullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (viewer.requestFullscreen) viewer.requestFullscreen();
-  }
-  document.addEventListener('fullscreenchange', function () {
-    document.getElementById('vfs').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-  });
-
+  closeBtn.onclick = closeViewer;
   document.getElementById('vprev').onclick = function () { show(state.idx - 1); };
   document.getElementById('vnext').onclick = function () { show(state.idx + 1); };
-  document.getElementById('vlib').onclick = closeViewer;
-  document.getElementById('vfs').onclick = toggleFullscreen;
+  document.getElementById('mprev').onclick = function () { show(state.idx - 1); };
+  document.getElementById('mnext').onclick = function () { show(state.idx + 1); };
 
   document.addEventListener('keydown', function (e) {
-    if (!viewer.classList.contains('open')) return;
+    if (!isOpen()) return;
     if (e.key === 'ArrowRight') show(state.idx + 1);
     else if (e.key === 'ArrowLeft') show(state.idx - 1);
-    else if (e.key === 'Escape' && !document.fullscreenElement) closeViewer();
-    else if (e.key === 'g' || e.key === 'G') closeViewer();
-    else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    else if (e.key === 'Escape') closeViewer();
+    else if (e.key === 'Tab') {
+      // Keep keyboard focus inside the lightbox
+      var f = [].filter.call(viewer.querySelectorAll('button'), function (b) { return b.offsetParent !== null; });
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
 
   // Router
@@ -333,17 +364,18 @@
     if (s && n) {
       if (main.getAttribute('data-sec') !== id) { renderLibrary(s); main.setAttribute('data-sec', id); }
       state.sec = id;
-      viewer.classList.add('open');
-      document.body.style.overflow = 'hidden';
+      if (!isOpen()) openLightbox();
       show(n - 1);
       return;
     }
+    var wasOpen = isOpen();
     viewer.classList.remove('open');
     document.body.style.overflow = '';
     if (s) {
       if (main.getAttribute('data-sec') !== id) { renderLibrary(s); main.setAttribute('data-sec', id); window.scrollTo(0, 0); }
+      else document.title = s.title + ' | Pier Luigi Consagra';
       var t = document.getElementById('t' + state.idx);
-      if (state.sec === id && t) t.scrollIntoView({ block: 'center' });
+      if (wasOpen && state.sec === id && t) { t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); }
       markNav(id);
     } else {
       main.setAttribute('data-sec', '');
