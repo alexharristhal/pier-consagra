@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pier Luigi Consagra</title>
+<meta name="description" content="Pier Luigi Consagra: works on paper, silkscreen on aluminum, silkscreen resin relief, and ceramics.">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: #000; }
+  body { font: 13px/1.5 "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.01em; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+  /* Sidebar */
+  .side { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; padding: 48px 40px; }
+  .side .name { display: block; font-size: 15px; margin-bottom: 28px; }
+  .side nav a { display: block; padding: 3px 0; color: #777; }
+  .side nav a:hover, .side nav a.on { color: #000; }
+
+  main { margin-left: 240px; padding: 48px 56px 96px 16px; min-height: 100vh; }
+
+  /* Section header */
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
+  .head h1 { font-size: 15px; font-weight: 400; margin: 0; }
+  .toggle { display: flex; gap: 20px; color: #777; }
+  .toggle button:hover, .toggle .on { color: #000; }
+  .toggle .on { text-decoration: underline; text-underline-offset: 4px; }
+
+  /* Library grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 44px 32px; }
+  .tile { display: block; text-align: left; width: 100%; }
+  .tile .frame { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
+  .tile img { max-width: 100%; max-height: 100%; display: block; transition: opacity .2s; }
+  .tile:hover img { opacity: .75; }
+  .tile .cap { margin-top: 10px; font-size: 12px; line-height: 1.4; }
+  .tile .cap span { display: block; color: #777; }
+
+  /* Home */
+  .home { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 48px 40px; }
+  .home .frame { aspect-ratio: 4 / 5; }
+
+  /* About */
+  .about { max-width: 560px; }
+  .about p { margin: 0 0 1.2em; }
+  .about a { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Full-screen viewer */
+  .viewer { position: fixed; inset: 0; background: #fff; z-index: 10; display: none; }
+  .viewer.open { display: block; }
+  .vbar { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 2; }
+  .vbar .where { color: #777; }
+  .vbar .where b { font-weight: 400; color: #000; }
+  .vbar .ctrl { display: flex; gap: 24px; align-items: center; color: #777; }
+  .vbar .ctrl button:hover { color: #000; }
+  .vbar .count { color: #000; }
+  .stage { position: absolute; top: 56px; bottom: 96px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: zoom-in; }
+  .stage.zoomed { cursor: grab; }
+  .stage.dragging { cursor: grabbing; }
+  .stage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; transform-origin: 50% 50%; will-change: transform; }
+  .viewer { touch-action: none; }
+  .vcap { position: absolute; left: 72px; right: 72px; bottom: 24px; height: 60px; text-align: center; font-size: 12px; line-height: 1.45; }
+  .vcap span { display: block; color: #777; }
+  .arrow { position: absolute; top: 56px; bottom: 96px; width: 72px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #bbb; z-index: 1; }
+  .arrow:hover { color: #000; }
+  .arrow.prev { left: 0; }
+  .arrow.next { right: 0; }
+
+  @media (max-width: 760px) {
+    .side { position: static; width: auto; height: auto; padding: 24px 20px 8px; }
+    .side .name { margin-bottom: 12px; }
+    .side nav { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+    main { margin-left: 0; padding: 24px 20px 64px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 28px 16px; }
+    .home { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
+    .vbar { padding: 0 16px; }
+    .vbar .where { display: none; }
+    .stage { left: 0; right: 0; bottom: 110px; }
+    .vcap { left: 16px; right: 16px; bottom: 16px; height: 80px; }
+    .arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <a class="name" href="#/">Pier Luigi Consagra</a>
+  <nav id="nav"></nav>
+</aside>
+
+<main id="main"></main>
+
+<div class="viewer" id="viewer" aria-modal="true" role="dialog">
+  <div class="vbar">
+    <div class="where" id="vwhere"></div>
+    <div class="ctrl">
+      <span class="count" id="vcount"></span>
+      <button id="vzoom">Zoom in</button>
+      <button id="vlib">Library</button>
+      <button id="vfs">Full screen</button>
+    </div>
+  </div>
+  <button class="arrow prev" id="vprev" aria-label="Previous">&#8249;</button>
+  <div class="stage" id="vstage"><img id="vimg" alt=""></div>
+  <button class="arrow next" id="vnext" aria-label="Next">&#8250;</button>
+  <div class="vcap" id="vcap"></div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var S = window.SITE;
+  var main = document.getElementById('main');
+  var nav = document.getElementById('nav');
+  var viewer = document.getElementById('viewer');
+  var vimg = document.getElementById('vimg');
+  var state = { sec: null, idx: 0, fromGrid: false };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function section(id) { return S.sections.filter(function (s) { return s.id === id; })[0]; }
+  function captionHTML(it) {
+    return esc(it.title) + it.lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('');
+  }
+
+  // Navigation
+  nav.innerHTML = '<a href="#/" data-id="">Home</a>' +
+    S.sections.map(function (s) { return '<a href="#/' + s.id + '" data-id="' + s.id + '">' + esc(s.title) + '</a>'; }).join('') +
+    '<a href="#/about" data-id="about">About</a>';
+
+  function markNav(id) {
+    [].forEach.call(nav.querySelectorAll('a'), function (a) { a.classList.toggle('on', a.getAttribute('data-id') === id); });
+  }
+
+  // Pages
+  function renderHome() {
+    main.innerHTML = '<div class="home">' + S.home.map(function (h) {
+      var s = section(h.link);
+      return '<a class="tile" href="#/' + h.link + '"><div class="frame"><img src="' + h.thumb + '" alt="' + esc(s.title) + '"></div>' +
+        '<div class="cap">' + esc(s.title) + '</div></a>';
+    }).join('') + '</div>';
+    markNav('');
+    document.title = 'Pier Luigi Consagra';
+  }
+
+  function renderAbout() {
+    var html = S.about.split(/\n\s*\n/).map(function (p) {
+      p = esc(p.trim()).replace(/([\w.+-]+@[\w-]+\.[\w.]+)/g, '<a href="mailto:$1">$1</a>');
+      return '<p>' + p.replace(/\n/g, '<br>') + '</p>';
+    }).join('');
+    main.innerHTML = '<div class="head"><h1>About</h1></div><div class="about">' + html + '</div>';
+    markNav('about');
+    document.title = 'About | Pier Luigi Consagra';
+  }
+
+  function renderLibrary(s) {
+    main.innerHTML =
+      '<div class="head"><h1>' + esc(s.title) + '</h1>' +
+      '<div class="toggle"><button class="on">Library</button><button id="toFull">Full screen</button></div></div>' +
+      '<div class="grid">' + s.items.map(function (it, i) {
+        return '<button class="tile" data-i="' + i + '" id="t' + i + '"><div class="frame"><img loading="lazy" src="' + it.thumb + '" alt="' + esc(it.title) + '"></div>' +
+          '<div class="cap">' + captionHTML(it) + '</div></button>';
+      }).join('') + '</div>';
+    document.getElementById('toFull').onclick = function () { openViewer(s.id, state.sec === s.id ? state.idx : 0); };
+    [].forEach.call(main.querySelectorAll('.tile'), function (t) {
+      t.onclick = function () { openViewer(s.id, +t.getAttribute('data-i')); };
+    });
+    markNav(s.id);
+    document.title = s.title + ' | Pier Luigi Consagra';
+  }
+
+  // Viewer
+  // Zoom and pan
+  var stage = document.getElementById('vstage');
+  var zbtn = document.getElementById('vzoom');
+  var z = { s: 1, x: 0, y: 0 }, ptrs = new Map(), g = null, gs = 1;
+  var MAX = 4, STEP = 1.5;
+
+  function apply(anim) {
+    vimg.style.transition = anim ? 'transform .25s ease' : 'none';
+    vimg.style.transform = 'translate(' + z.x + 'px,' + z.y + 'px) scale(' + z.s + ')';
+    stage.classList.toggle('zoomed', z.s > 1);
+    zbtn.textContent = z.s > 1 ? 'Zoom out' : 'Zoom in';
+  }
+  function clampPan() {
+    var r = stage.getBoundingClientRect();
+    var mx = Math.max(0, (vimg.offsetWidth * z.s - r.width) / 2);
+    var my = Math.max(0, (vimg.offsetHeight * z.s - r.height) / 2);
+    z.x = Math.min(mx, Math.max(-mx, z.x));
+    z.y = Math.min(my, Math.max(-my, z.y));
+  }
+  // Scale to s, keeping the point under (cx, cy) in place
+  function zoomAt(s, cx, cy) {
+    s = Math.min(MAX, Math.max(1, s));
+    var r = stage.getBoundingClientRect();
+    var px = cx == null ? 0 : cx - (r.left + r.width / 2);
+    var py = cy == null ? 0 : cy - (r.top + r.height / 2);
+    var k = s / z.s;
+    z.x = px - (px - z.x) * k;
+    z.y = py - (py - z.y) * k;
+    z.s = s;
+    if (s === 1) { z.x = 0; z.y = 0; }
+  }
+  function zoomTo(s, cx, cy, anim) { zoomAt(s, cx, cy); clampPan(); apply(anim); }
+  function toggleZoom(cx, cy) { zoomTo(z.s > 1 ? 1 : STEP, cx, cy, true); }
+  function resetZoom() { z = { s: 1, x: 0, y: 0 }; apply(false); }
+  function two() { var p = Array.from(ptrs.values()); return { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; }
+  function startOne(e, moved) { g = { type: 'one', sx: e.clientX, sy: e.clientY, ox: z.x, oy: z.y, moved: moved }; }
+
+  zbtn.onclick = function () { toggleZoom(); };
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stage.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) startOne(e, false);
+    else if (ptrs.size === 2) { var t = two(); g = { type: 'pinch', d: t.d, mx: t.x, my: t.y, s: z.s, ox: z.x, oy: z.y }; }
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!ptrs.has(e.pointerId) || !g) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g.type === 'one') {
+      var dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (Math.abs(dx) + Math.abs(dy) > 6) g.moved = true;
+      if (z.s > 1 && g.moved) {
+        z.x = g.ox + dx; z.y = g.oy + dy;
+        clampPan(); apply(false);
+        stage.classList.add('dragging');
+      }
+    } else if (g.type === 'pinch' && ptrs.size === 2) {
+      var t = two();
+      z = { s: g.s, x: g.ox, y: g.oy };
+      zoomAt(g.s * t.d / g.d, g.mx, g.my);
+      z.x += t.x - g.mx; z.y += t.y - g.my;
+      clampPan(); apply(false);
+    }
+  });
+  function endPointer(e) {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    stage.classList.remove('dragging');
+    if (!g) return;
+    if (g.type === 'one' && ptrs.size === 0) {
+      var dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (e.type === 'pointerup' && !g.moved) toggleZoom(e.clientX, e.clientY);
+      else if (z.s === 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(state.idx + (dx < 0 ? 1 : -1));
+      g = null;
+    } else if (g.type === 'pinch' && ptrs.size < 2) {
+      if (z.s < 1.03) resetZoom();
+      var rest = Array.from(ptrs.values())[0];
+      if (rest) startOne({ clientX: rest.x, clientY: rest.y }, true); else g = null;
+    }
+  }
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+
+  // Trackpad pinch (Chrome, Firefox, Edge send ctrl + wheel) and scroll to pan when zoomed
+  stage.addEventListener('wheel', function (e) {
+    if (e.ctrlKey) {
+      e.preventDefault();
+      zoomTo(z.s * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY, false);
+    } else if (z.s > 1) {
+      e.preventDefault();
+      z.x -= e.deltaX; z.y -= e.deltaY;
+      clampPan(); apply(false);
+    }
+  }, { passive: false });
+
+  // Trackpad pinch in Safari on Mac
+  stage.addEventListener('gesturestart', function (e) { e.preventDefault(); gs = z.s; });
+  stage.addEventListener('gesturechange', function (e) {
+    e.preventDefault();
+    if (ptrs.size >= 2) return;
+    zoomTo(gs * e.scale, e.clientX, e.clientY, false);
+  });
+  document.addEventListener('gesturestart', function (e) { if (viewer.classList.contains('open')) e.preventDefault(); });
+  window.addEventListener('resize', function () { clampPan(); apply(false); });
+
+  function show(i) {
+    resetZoom();
+    var s = section(state.sec), n = s.items.length;
+    state.idx = (i + n) % n;
+    var it = s.items[state.idx];
+    vimg.src = it.thumb;
+    vimg.alt = it.title;
+    if (it.src !== it.thumb) {
+      var full = new Image();
+      full.onload = function () { if (s.items[state.idx] === it) vimg.src = it.src; };
+      full.src = it.src;
+    }
+    [s.items[(state.idx + 1) % n], s.items[(state.idx - 1 + n) % n]].forEach(function (p) { new Image().src = p.src; });
+    document.getElementById('vcount').textContent = (state.idx + 1) + ' / ' + n;
+    document.getElementById('vwhere').innerHTML = '<b>Pier Luigi Consagra</b> &nbsp;/&nbsp; ' + esc(s.title);
+    document.getElementById('vcap').innerHTML = captionHTML(it);
+    history.replaceState(null, '', '#/' + s.id + '/' + (state.idx + 1));
+  }
+
+  function openViewer(id, i) {
+    state.sec = id;
+    state.fromGrid = true;
+    history.pushState(null, '', '#/' + id + '/' + (i + 1));
+    viewer.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    show(i);
+  }
+
+  function closeViewer() {
+    if (!viewer.classList.contains('open')) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    if (state.fromGrid) { state.fromGrid = false; history.back(); }
+    else { location.hash = '#/' + state.sec; }
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (viewer.requestFullscreen) viewer.requestFullscreen();
+  }
+  document.addEventListener('fullscreenchange', function () {
+    document.getElementById('vfs').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  });
+
+  document.getElementById('vprev').onclick = function () { show(state.idx - 1); };
+  document.getElementById('vnext').onclick = function () { show(state.idx + 1); };
+  document.getElementById('vlib').onclick = closeViewer;
+  document.getElementById('vfs').onclick = toggleFullscreen;
+
+  document.addEventListener('keydown', function (e) {
+    if (!viewer.classList.contains('open')) return;
+    if (e.key === 'ArrowRight') show(state.idx + 1);
+    else if (e.key === 'ArrowLeft') show(state.idx - 1);
+    else if (e.key === 'Escape' && !document.fullscreenElement) closeViewer();
+    else if (e.key === 'g' || e.key === 'G') closeViewer();
+    else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    else if (e.key === 'z' || e.key === 'Z') toggleZoom();
+  });
+
+  // Router
+  function route() {
+    var parts = location.hash.replace(/^#\/?/, '').split('/');
+    var id = parts[0], n = parseInt(parts[1], 10);
+    var s = section(id);
+    if (s && n) {
+      if (main.getAttribute('data-sec') !== id) { renderLibrary(s); main.setAttribute('data-sec', id); }
+      state.sec = id;
+      viewer.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      show(n - 1);
+      return;
+    }
+    viewer.classList.remove('open');
+    document.body.style.overflow = '';
+    if (s) {
+      if (main.getAttribute('data-sec') !== id) { renderLibrary(s); main.setAttribute('data-sec', id); window.scrollTo(0, 0); }
+      var t = document.getElementById('t' + state.idx);
+      if (state.sec === id && t) t.scrollIntoView({ block: 'center' });
+      markNav(id);
+    } else {
+      main.setAttribute('data-sec', '');
+      if (id === 'about') renderAbout(); else renderHome();
+      window.scrollTo(0, 0);
+    }
+  }
+  window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
+  route();
+})();
+</script>
+</body>
+</html>
