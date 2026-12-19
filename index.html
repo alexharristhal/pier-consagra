@@ -54,14 +54,14 @@
   .vbar .ctrl { display: flex; gap: 24px; align-items: center; color: #777; }
   .vbar .ctrl button:hover { color: #000; }
   .vbar .count { color: #000; }
-  .stage { position: absolute; top: 56px; bottom: 96px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: zoom-in; }
+  .stage { position: absolute; top: 56px; bottom: 96px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
   .stage.zoomed { cursor: grab; }
   .stage.dragging { cursor: grabbing; }
   .stage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; transform-origin: 50% 50%; will-change: transform; }
   .viewer { touch-action: none; }
   .vcap { position: absolute; left: 72px; right: 72px; bottom: 24px; height: 60px; text-align: center; font-size: 12px; line-height: 1.45; }
   .vcap span { display: block; color: #777; }
-  .arrow { position: absolute; top: 56px; bottom: 96px; width: 72px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #bbb; z-index: 1; }
+  .arrow { position: absolute; top: 56px; bottom: 96px; width: 72px; display: flex; align-items: center; justify-content: center; font-size: 56px; color: #bbb; z-index: 1; }
   .arrow:hover { color: #000; }
   .arrow.prev { left: 0; }
   .arrow.next { right: 0; }
@@ -95,7 +95,6 @@
     <div class="where" id="vwhere"></div>
     <div class="ctrl">
       <span class="count" id="vcount"></span>
-      <button id="vzoom">Zoom in</button>
       <button id="vlib">Library</button>
       <button id="vfs">Full screen</button>
     </div>
@@ -171,15 +170,13 @@
   // Viewer
   // Zoom and pan
   var stage = document.getElementById('vstage');
-  var zbtn = document.getElementById('vzoom');
   var z = { s: 1, x: 0, y: 0 }, ptrs = new Map(), g = null, gs = 1;
-  var MAX = 4, STEP = 1.5;
+  var MAX = 4;
 
   function apply(anim) {
     vimg.style.transition = anim ? 'transform .25s ease' : 'none';
     vimg.style.transform = 'translate(' + z.x + 'px,' + z.y + 'px) scale(' + z.s + ')';
     stage.classList.toggle('zoomed', z.s > 1);
-    zbtn.textContent = z.s > 1 ? 'Zoom out' : 'Zoom in';
   }
   function clampPan() {
     var r = stage.getBoundingClientRect();
@@ -201,12 +198,9 @@
     if (s === 1) { z.x = 0; z.y = 0; }
   }
   function zoomTo(s, cx, cy, anim) { zoomAt(s, cx, cy); clampPan(); apply(anim); }
-  function toggleZoom(cx, cy) { zoomTo(z.s > 1 ? 1 : STEP, cx, cy, true); }
   function resetZoom() { z = { s: 1, x: 0, y: 0 }; apply(false); }
   function two() { var p = Array.from(ptrs.values()); return { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; }
   function startOne(e, moved) { g = { type: 'one', sx: e.clientX, sy: e.clientY, ox: z.x, oy: z.y, moved: moved }; }
-
-  zbtn.onclick = function () { toggleZoom(); };
 
   stage.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -241,8 +235,7 @@
     if (!g) return;
     if (g.type === 'one' && ptrs.size === 0) {
       var dx = e.clientX - g.sx, dy = e.clientY - g.sy;
-      if (e.type === 'pointerup' && !g.moved) toggleZoom(e.clientX, e.clientY);
-      else if (z.s === 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(state.idx + (dx < 0 ? 1 : -1));
+      if (z.s === 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(state.idx + (dx < 0 ? 1 : -1));
       g = null;
     } else if (g.type === 'pinch' && ptrs.size < 2) {
       if (z.s < 1.03) resetZoom();
@@ -330,7 +323,6 @@
     else if (e.key === 'Escape' && !document.fullscreenElement) closeViewer();
     else if (e.key === 'g' || e.key === 'G') closeViewer();
     else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
-    else if (e.key === 'z' || e.key === 'Z') toggleZoom();
   });
 
   // Router
