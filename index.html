@@ -54,7 +54,11 @@
   .viewer { position: fixed; inset: 0; background: #fff; z-index: 10; display: none; touch-action: none; }
   .viewer.open { display: block; }
   .vbar { position: absolute; top: 0; left: 0; right: 0; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 28px; padding-top: env(safe-area-inset-top); z-index: 3; background: #fff; }
-  .vtitle { font-size: 15px; font-weight: 400; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vhead { display: flex; align-items: baseline; min-width: 0; font-size: 15px; }
+  .vhome { flex: none; }
+  .vhome:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .sep { margin: 0 12px; color: #bbb; }
+  .vtitle { font-size: 15px; font-weight: 400; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .vbar .ctrl { display: flex; gap: 28px; align-items: center; flex: none; }
   .count { color: #777; font-variant-numeric: tabular-nums; }
   .close { display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 44px; }
@@ -81,11 +85,14 @@
     .home { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
     .more { flex-direction: column; gap: 8px; margin-top: 48px; }
 
-    .vbar { height: calc(56px + env(safe-area-inset-top)); padding-left: 16px; padding-right: 12px; }
+    .vbar { height: calc(64px + env(safe-area-inset-top)); padding-left: 16px; padding-right: 12px; }
     .vbar .count { display: none; }
-    .vtitle { font-size: 14px; line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .vhead { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .vhome { font-size: 12px; }
+    .sep { display: none; }
+    .vtitle { font-size: 14px; line-height: 1.3; max-width: 100%; }
     .close { font-size: 13px; gap: 8px; padding: 0 4px; }
-    .stage { top: calc(56px + env(safe-area-inset-top)); left: 0; right: 0; bottom: calc(124px + env(safe-area-inset-bottom)); }
+    .stage { top: calc(64px + env(safe-area-inset-top)); left: 0; right: 0; bottom: calc(124px + env(safe-area-inset-bottom)); }
     .vcap { left: 16px; right: 16px; bottom: calc(64px + env(safe-area-inset-bottom)); height: 52px; overflow: hidden; }
     .arrow { display: none; }
     .mnav { display: flex; position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 56px; align-items: center; justify-content: space-between; padding: 0 8px; }
@@ -105,7 +112,10 @@
 
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vtitle">
   <div class="vbar">
-    <h2 class="vtitle" id="vtitle"></h2>
+    <div class="vhead">
+      <a class="vhome" href="#/">Pier Luigi Consagra</a><span class="sep" aria-hidden="true">/</span>
+      <h2 class="vtitle" id="vtitle"></h2>
+    </div>
     <div class="ctrl">
       <span class="count" id="vcount"></span>
       <button class="close" id="vclose" aria-label="Exit full screen">
